@@ -1,56 +1,57 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package objects;
 
 /**
- *
- * @author Admin
+ * Records a salary change event for a worker.
+ * Uses composition (HAS-A Worker) instead of inheritance (IS-A Worker)
+ * because a salary history record is NOT a worker.
  */
-public class SalaryHistory extends Worker {
-    
-    private String status;
-    private String date;
+public class SalaryHistory implements Comparable<SalaryHistory> {
 
-    public SalaryHistory() {
+    // Composition: SalaryHistory HAS-A Worker snapshot
+    private final String workerId;
+    private final String workerName;
+    private final int    workerAge;
+    private final String workerLocation;
+
+    private final int    oldSalary;
+    private final int    newSalary;
+    private final String status;   // "UP" or "DOWN"
+    private final String date;     // dd/MM/yyyy
+
+    public SalaryHistory(String status, String date,
+                         Worker worker, int oldSalary, int newSalary) {
+        this.status          = status;
+        this.date            = date;
+        this.workerId        = worker.getId();
+        this.workerName      = worker.getName();
+        this.workerAge       = worker.getAge();
+        this.workerLocation  = worker.getWorkLocation();
+        this.oldSalary       = oldSalary;
+        this.newSalary       = newSalary;
     }
 
-    public SalaryHistory(String status, String date, String id, String name, int age, String workLocation, int salary) {
-        this(status, date, id, name, age, salary, workLocation);
-    }
+    // ── Getters ──────────────────────────────────────────────────────────────
 
-    public SalaryHistory(String status, String date, String id, String name, int age, int salary, String workLocation) {
-        super(id, name, age, workLocation, salary);
-        this.status = status;
-        this.date = date;
-    }
+    public String getWorkerId()       { return workerId; }
+    public String getWorkerName()     { return workerName; }
+    public int    getWorkerAge()      { return workerAge; }
+    public String getWorkerLocation() { return workerLocation; }
+    public int    getOldSalary()      { return oldSalary; }
+    public int    getNewSalary()      { return newSalary; }
+    public String getStatus()         { return status; }
+    public String getDate()           { return date; }
 
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getDate() {
-        return date;
-    }
-
-    public void setDate(String date) {
-        this.date = date;
-    }
-    
+    // ── Sorting: by date ascending ────────────────────────────────────────────
     @Override
-public String toString() {
-    // Vì các thuộc tính id, name... là private trong Worker, ta dùng getter
-    return "Mã: " + getId() + 
-           "- Tên: " + getName() + 
-           "- Tuổi: " + getAge() + 
-           "- Lương: " + getSalary() + 
-           "- Trạng thái: " + status + 
-           "- Ngày: " + date;
-}
-    
+    public int compareTo(SalaryHistory other) {
+        return this.date.compareTo(other.date);
+    }
+
+    @Override
+    public String toString() {
+        return String.format(
+            "[%s] %s | ID: %-10s | Name: %-20s | Age: %2d | Old Salary: %,8d -> New Salary: %,8d",
+            status, date, workerId, workerName, workerAge, oldSalary, newSalary
+        );
+    }
 }
