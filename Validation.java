@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package controllers;
 
 import java.util.ArrayList;
@@ -9,138 +5,161 @@ import java.util.Scanner;
 import objects.Worker;
 
 /**
- *
- * @author Admin
+ * Utility class providing validated user-input helpers.
+ * All methods are static — this class is never instantiated.
  */
 public class Validation {
 
-    private final static Scanner sc = new Scanner(System.in);
-    private static final String REGE_CODE = "[A-Za-z]+";
-    private static final String REGE_NAME = "[A-Za-z]+";
+    private static final Scanner sc = new Scanner(System.in);
 
-    //check user input number limit
+    // ── Number helpers ────────────────────────────────────────────────────────
+
+    /**
+     * Reads an integer in [min, max] (inclusive). Loops until valid.
+     */
     public static int checkNumberLimit(int min, int max) {
         while (true) {
             try {
                 int result = Integer.parseInt(sc.nextLine().trim());
                 if (result < min || result > max) {
-                    throw new NumberFormatException();
+                    System.err.printf("Please enter a number between %d and %d.%n", min, max);
+                } else {
+                    return result;
                 }
-                return result;
             } catch (NumberFormatException e) {
-                System.err.println("Invalid input.Please input again!");
+                System.err.println("Invalid input. Please enter a valid number.");
             }
         }
     }
 
-    public static String checkInputString(String regex, String errolMessage) {
+    /**
+     * Reads a positive salary (> 0). Loops until valid.
+     */
+    public static int checkSalary() {
+        while (true) {
+            try {
+                int result = Integer.parseInt(sc.nextLine().trim());
+                if (result <= 0) {                          // ✅ Fixed: 0 is no longer accepted
+                    System.err.println("Value must be greater than 0. Please try again.");
+                } else {
+                    return result;
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid input. Please enter a valid positive number.");
+            }
+        }
+    }
+
+    /**
+     * Reads a percentage for salary increase: 1 – 1000 (%).
+     */
+    public static int checkIncreasePercentage() {
+        System.out.print("Enter percentage to increase (1-1000%): ");
+        return checkNumberLimit(1, 1000);
+    }
+
+    /**
+     * Reads a percentage for salary decrease: 1 – 99 (%).
+     * Keeps salary always > 0.
+     */
+    public static int checkDecreasePercentage() {
+        System.out.print("Enter percentage to decrease (1-99%): ");
+        return checkNumberLimit(1, 99);
+    }
+
+    // ── String helpers ────────────────────────────────────────────────────────
+
+    /**
+     * Reads a non-empty string matching the given regex. Loops until valid.
+     */
+    public static String checkInputString(String regex, String errorMessage) {
         while (true) {
             String input = sc.nextLine().trim();
             if (input.isEmpty()) {
-                System.out.println("input is not empty");
+                System.err.println("Input must not be empty.");
                 continue;
             }
             if (input.matches(regex)) {
                 return input;
-            } else {
-                System.out.println(errolMessage);
             }
+            System.err.println(errorMessage);
         }
     }
 
+    /**
+     * Reads a full name: letters + spaces only, 2–50 chars (normalised).
+     */
     public static String checkInputName() {
+        final String NAME_REGEX = "^[A-Za-z][A-Za-z ]*[A-Za-z]$";
         while (true) {
-            String name = sc.nextLine();
+            String raw = sc.nextLine();
+            String name = raw.trim().replaceAll("\\s+", " ");   // normalise spaces
 
-            String inputTrim = name.trim();
-            if (inputTrim.isEmpty()) {
-                System.err.println("Name is not empty");
+            if (name.isEmpty()) {
+                System.err.println("Name must not be empty.");
                 continue;
             }
-            // 2. Chuẩn hóa: thay thế nhiều khoảng trắng liên tiếp bằng 1 khoảng trắng
-            String normallizedInput = inputTrim.replaceAll("\\s+", " ");
-            // 3. Check length trên input đã chuẩn hóa: 2-50 ký tự
-            if (normallizedInput.length() < 2) {
-                System.out.println("Name must be at least 2 letter . Please input again!");
-                continue;
-            } else if (normallizedInput.length() > 50) {
-                System.out.println("Name must be less than 50 letter . Please input again!");
+            if (name.length() < 2) {
+                System.err.println("Name must be at least 2 characters. Please try again.");
                 continue;
             }
-            // 4. Check chỉ chứa chữ cái và khoảng trắng
-            // Regex: chỉ chữ cái (A-Za-z) và khoảng trắng
-            String nameRegex = "^[A-Za-z][A-Za-z ]*[A-Za-z]$";
-            if (!normallizedInput.matches(nameRegex)) {
-                System.err.println("Name can only contain letters and spaces. Please enter again:");
+            if (name.length() > 50) {
+                System.err.println("Name must not exceed 50 characters. Please try again.");
                 continue;
             }
-            return normallizedInput;
+            if (!name.matches(NAME_REGEX)) {
+                System.err.println("Name may only contain letters and spaces. Please try again.");
+                continue;
+            }
+            return name;
         }
     }
 
+    /**
+     * Reads a worker ID: alphanumeric only, 3–20 chars, no spaces.
+     */
     public static String checkInputID() {
+        final String ID_REGEX = "^[A-Za-z0-9]{3,20}$";
         while (true) {
             String input = sc.nextLine().trim();
             if (input.isEmpty()) {
-                System.err.println("ID is not empty");
+                System.err.println("ID must not be empty.");
                 continue;
             }
-            if (input.contains(" ")) {
-                System.err.println("ID is not space!");
-                continue;
-            }
-            String idRegex = "^[A-Za-z0-9]+$";
-            if (!input.matches(idRegex)) {
-                System.err.println("Id just have letter and number!");
-                continue;
-            }
-            if (input.length() < 3) {
-                System.err.println("Id too short!");
-                continue;
-            } else if (input.length() > 20) {
-                System.err.println("Id too long!");
+            if (!input.matches(ID_REGEX)) {
+                System.err.println("ID must be 3-20 alphanumeric characters (no spaces). Please try again.");
                 continue;
             }
             return input;
         }
     }
 
-    // check id must be existed in DB.
-    public static boolean checkIdExists(ArrayList<Worker> lw, String id) {
-        //check from first to last list id worker exist or not
-        for (Worker worker : lw) {
-            if (id.equalsIgnoreCase(worker.getId())) {
+    // ── Business-rule helpers ─────────────────────────────────────────────────
+
+    /**
+     * Returns true if a worker with the given id already exists (case-insensitive).
+     */
+    public static boolean checkIdExists(ArrayList<Worker> workers, String id) {
+        for (Worker w : workers) {
+            if (id.equalsIgnoreCase(w.getId())) {
                 return true;
             }
         }
         return false;
     }
 
-    //check salary must be greater than 0
-    public static int checkSalary() {
-        while (true) {
-            try {
-                int result = Integer.parseInt(sc.nextLine().trim());
-                if (result < 0) {
-                    throw new NumberFormatException();
-                }
-                return result;
-            } catch (NumberFormatException e) {
-                System.err.println("Salary must be greater than 0");
-                System.out.print("Enter again: ");
-            }
-        }
-    }
-
-    //check worker duplicate
-    public static boolean checkWorkerDuplicate(ArrayList<Worker> lw, String id,
-            String name, int age, String workLocation, int salary) {
-        for (Worker worker : lw) {
-            if (id.equalsIgnoreCase(worker.getId())
-                    && name.equalsIgnoreCase(worker.getName())
-                    && age == worker.getAge()
-                    && workLocation.equalsIgnoreCase(worker.getWorkLocation())
-                    && salary == worker.getSalary()) {
+    /**
+     * Returns true if an identical worker (all fields match) already exists.
+     */
+    public static boolean checkWorkerDuplicate(ArrayList<Worker> workers,
+                                               String id, String name, int age,
+                                               String workLocation, int salary) {
+        for (Worker w : workers) {
+            if (id.equalsIgnoreCase(w.getId())
+                    && name.equalsIgnoreCase(w.getName())
+                    && age == w.getAge()
+                    && workLocation.equalsIgnoreCase(w.getWorkLocation())
+                    && salary == w.getSalary()) {
                 return true;
             }
         }
