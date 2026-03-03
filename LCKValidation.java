@@ -1,191 +1,158 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package controllers;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collection;
 import java.util.Collections;
 import objects.SalaryHistory;
 import objects.Worker;
 
 /**
- *
- * @author Admin
+ * Main controller: menu loop + business logic for worker management.
  */
 public class LCKValidation {
 
-    private ArrayList<Worker> lw;
-    private ArrayList<SalaryHistory> sh;
+    private final ArrayList<Worker>        workers  = new ArrayList<>();
+    private final ArrayList<SalaryHistory> history  = new ArrayList<>();
 
-    public LCKValidation() {
-    this.lw = new ArrayList<>();
-    this.sh = new ArrayList<>();
-}
-
-    public LCKValidation(ArrayList<Worker> lw, ArrayList<SalaryHistory> sh) {
-        this.lw = new ArrayList<>();
-        this.sh = new ArrayList<>();
-    }
-
-    public int displayMenu() {
-        System.out.println("======== Worker Management ========");
-        System.out.println("1. Add worker.");
-        System.out.println("2. Increase salary for worker.");
-        System.out.println("3. Decrease salary for worker");
-        System.out.println("4. Show adjusted salary worker information");
-        System.out.println("5. Show payRoll");
-        System.out.println("6 . Exit");
-        System.out.print("Enter your choice: ");
-        int choice = Validation.checkNumberLimit(1, 6);
-        return choice;
-    }
+    // ── Menu ──────────────────────────────────────────────────────────────────
 
     public void run() {
         while (true) {
             int choice = displayMenu();
             switch (choice) {
-                case 1:
-                    addWorker(lw);
-                    break;
-                case 2:
-                    changeSalary(lw, sh, 1);
-                    break;
-                case 3:
-                    changeSalary(lw, sh, 2);
-                    break;
-                case 4:
-                    printListHistory(sh);
-                    break;
-                case 5:
-                     printPayRoll(lw);
-                     break;
-                case 6:
-                     System.out.println("Goodbye!");
-                    return;
+                case 1 -> addWorker();
+                case 2 -> changeSalary(true);    // increase
+                case 3 -> changeSalary(false);   // decrease
+                case 4 -> printSalaryHistory();
+                case 5 -> printPayRoll();
+                case 6 -> { System.out.println("Goodbye!"); return; }
             }
         }
     }
 
-    private void addWorker(ArrayList<Worker> lw) {
-        // Loại bỏ while (true) ở đây để không bị kẹt trong việc thêm mới liên tục
-        System.out.println("Enter code: ");
+    private int displayMenu() {
+        System.out.println();
+        System.out.println("======== Worker Management ========");
+        System.out.println("1. Add worker");
+        System.out.println("2. Increase salary");
+        System.out.println("3. Decrease salary");
+        System.out.println("4. Show salary adjustment history");
+        System.out.println("5. Show payroll");
+        System.out.println("6. Exit");
+        System.out.print("Enter your choice: ");
+        return Validation.checkNumberLimit(1, 6);
+    }
+
+    // ── Feature 1: Add worker ─────────────────────────────────────────────────
+
+    private void addWorker() {
+        System.out.print("Enter ID   : ");
         String id = Validation.checkInputID();
-        
-        if(Validation.checkIdExists(lw, id)){
-            System.err.println("Code(id) already exists.");
+
+        if (Validation.checkIdExists(workers, id)) {
+            System.err.println("Error: ID already exists.");
             return;
         }
-        System.out.println("Enter name: ");
+
+        System.out.print("Enter name : ");
         String name = Validation.checkInputName();
-        System.out.println("Enter age: ");
-        int age = Validation.checkNumberLimit(18,50);
-        System.out.println("Enter Work Location: ");
-        String workLocation = Validation.checkInputString("^[A-Za-z][A-Za-z ]*[A-Za-z]$","Error Work Location!");
-        System.out.println("Enter salary: ");
+
+        System.out.print("Enter age (18-50): ");
+        int age = Validation.checkNumberLimit(18, 50);
+
+        System.out.print("Enter work location: ");
+        String location = Validation.checkInputString(
+                "^[A-Za-z][A-Za-z ]*[A-Za-z]$", "Invalid location. Letters only.");
+
+        System.out.print("Enter salary: ");
         int salary = Validation.checkSalary();
-        
-        if(Validation.checkWorkerDuplicate(lw, id, name, age, workLocation, salary)){
-                    System.err.println("Duplicate worker information.");
-        }else{
-            lw.add(new Worker(id, name, age, workLocation, salary));
-            System.out.println("Successfull");
+
+        if (Validation.checkWorkerDuplicate(workers, id, name, age, location, salary)) {
+            System.err.println("Error: A worker with identical information already exists.");
+            return;
         }
+
+        workers.add(new Worker(id, name, age, location, salary));
+        System.out.println("Worker added successfully.");
     }
 
-    public void changeSalary(ArrayList<Worker> lw, ArrayList<SalaryHistory> sh, int status) {
-    if (lw.isEmpty()) {
-        System.err.println("List empty.");
-        return;
-    }
-    
-    System.out.print("Enter code: ");
-    String id = Validation.checkInputID();
-    Worker worker = getWorkByCode(lw, id);
-    
-    // 1. Thoát sớm (Early Return) nếu không tìm thấy nhân viên
-    if (worker == null) {
-        System.err.println("Not exist worker.");
-        return; 
-    }
-    
-    int salaryCurrent = worker.getSalary();
-    int amount; // Số tiền muốn tăng/giảm
-    int salaryUpdate;
-    String statusStr = (status == 1) ? "UP" : "DOWN"; // Xác định trạng thái ngay từ đầu
+    // ── Feature 2 & 3: Change salary ─────────────────────────────────────────
 
-    // 2. Vòng lặp yêu cầu nhập phần trăm muốn cộng/trừ
-    while (true) {
-        System.out.print("Enter percentage to " + (status == 1 ? "increase" : "decrease") + " (%): ");
-        // Tận dụng lại hàm checkSalary() để đảm bảo người dùng nhập số dương > 0
-        int percentage = Validation.checkSalary(); 
-        // Tính ra số tiền thực tế dựa trên phần trăm
-        int amountChange = (salaryCurrent * percentage) / 100;
-        if (status == 1) { // Tăng lương
-            salaryUpdate = salaryCurrent + amountChange;
-            break;
-        } else { // Giảm lương
-            // Ràng buộc logic: Không thể giảm 100% hoặc hơn 100% lương được
-            if (percentage >= 100) {
-                System.err.println("Percentage to decrease must be less than 100%.");
-            } else {
-                salaryUpdate = salaryCurrent - amountChange;
-                break;
-            }
+    /**
+     * @param increase true = increase salary, false = decrease salary
+     */
+    private void changeSalary(boolean increase) {
+        if (workers.isEmpty()) {
+            System.err.println("No workers found.");
+            return;
         }
-    }
-    // 3. Ghi lịch sử và cập nhật lương (Chỉ viết 1 lần duy nhất ở cuối hàm)
-    sh.add(new SalaryHistory(statusStr, getCurrentDate(), worker.getId(),
-            worker.getName(), worker.getAge(), salaryUpdate,
-            worker.getWorkLocation()));
-    worker.setSalary(salaryUpdate);
-    // 4. Sửa lại thành thông báo màu mặc định
-    System.out.println("Update success!");
-}
-    
-    private void printListHistory(ArrayList<SalaryHistory> sh) {
-    if (sh.isEmpty()) {
-        System.out.println("Nothing!");
-        return;
-    }
-    Collections.sort(sh); // Vẫn nên sắp xếp để dễ theo dõi
-    for (SalaryHistory s : sh) {
-        // Java sẽ tự động gọi hàm toString() mà bạn vừa viết ở trên
-        System.out.println(s); 
-    }
-}
 
-    private Worker getWorkByCode(ArrayList<Worker> lw, String id) {
-        for(Worker worker : lw){
-            if(id.equalsIgnoreCase(worker.getId())){
-            return worker;
+        System.out.print("Enter worker ID: ");
+        String id = Validation.checkInputID();
+
+        Worker worker = findWorkerById(id);
+        if (worker == null) {
+            System.err.println("Error: Worker not found.");
+            return;
+        }
+
+        // ✅ Use dedicated percentage validators with proper bounds
+        int percentage = increase
+                ? Validation.checkIncreasePercentage()
+                : Validation.checkDecreasePercentage();
+
+        int oldSalary    = worker.getSalary();
+        int amountChange = (oldSalary * percentage) / 100;
+        int newSalary    = increase ? oldSalary + amountChange : oldSalary - amountChange;
+
+        String statusStr = increase ? "UP" : "DOWN";
+
+        // ✅ SalaryHistory now stores both old and new salary
+        history.add(new SalaryHistory(statusStr, getCurrentDate(), worker, oldSalary, newSalary));
+        worker.setSalary(newSalary);
+
+        System.out.printf("Salary updated: %,d → %,d%n", oldSalary, newSalary);
+    }
+
+    // ── Feature 4: Print history ──────────────────────────────────────────────
+
+    private void printSalaryHistory() {
+        if (history.isEmpty()) {
+            System.out.println("No salary history found.");
+            return;
+        }
+        System.out.println("===== Salary Adjustment History =====");
+        Collections.sort(history);   // sorted by date (SalaryHistory.compareTo)
+        history.forEach(System.out::println);
+    }
+
+    // ── Feature 5: Print payroll ──────────────────────────────────────────────
+
+    private void printPayRoll() {
+        System.out.println("===== Worker Payroll =====");
+        if (workers.isEmpty()) {
+            System.out.println("No workers found.");
+            return;
+        }
+        Collections.sort(workers);   // sorted by ID
+        workers.forEach(System.out::println);
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private Worker findWorkerById(String id) {
+        for (Worker w : workers) {
+            if (id.equalsIgnoreCase(w.getId())) {
+                return w;
             }
         }
         return null;
     }
 
     private String getCurrentDate() {
-        DateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
-        Calendar calendar = Calendar.getInstance();
-        return dateFormat.format(calendar.getTime());
+        DateFormat df = new SimpleDateFormat("dd/MM/yyyy");
+        return df.format(Calendar.getInstance().getTime());
     }
-
-    private void printPayRoll(ArrayList<Worker> lw) {
-        System.out.println("=========Worker Payment=======");
-        if(lw.isEmpty()){
-            System.out.println("Nothing!");
-            return;
-        }
-        Collections.sort(lw);
-        for(Worker w : lw){
-            System.out.println(w);
-        }
-     }
-
-    
-
 }
